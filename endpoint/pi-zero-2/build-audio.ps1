@@ -15,7 +15,7 @@ if(!$version){throw 'Endpoint version missing from the page title'}
 $inputs=@('build-audio.ps1',$webPath,'platform/config.txt','platform/link.ld','platform/start.S',
           'platform/audio.c','platform/audio_hw.c','platform/audio_hw.h','platform/network.c',
           'platform/runtime.h','platform/http.c','src/config.c','src/config.h','src/pcm.c',
-          'src/pcm.h','src/w5500.c','src/w5500.h')
+          'src/pcm.h','src/w5500.c','src/w5500.h','src/ip_store.c','src/ip_store.h','platform/sd_card.c','platform/sd_card.h')
 $metadata=@("mode=$Mode;ip=$IpLast;port=$Port;prebuffer=$PrebufferMs;cs=$ChipSelect;spi=$SpiDivider")
 foreach($file in $inputs){$metadata+=('{0} {1}' -f $file,(Get-FileHash -LiteralPath $file).Hash)}
 foreach($file in $bootFiles){$metadata+=('{0} {1}' -f "build/diagnostic/$file",(Get-FileHash -LiteralPath (Join-Path $bootDir $file)).Hash)}
@@ -36,7 +36,7 @@ $header=@(
 [IO.File]::WriteAllLines((Join-Path $PSScriptRoot 'platform/web_page.h'),$header)
 Write-Output "Endpoint $version build $buildId"
 New-Item -ItemType Directory -Force "build/$name" | Out-Null
-& $gcc -mcpu=cortex-a53 -ffreestanding -fno-stack-protector -fno-pie -nostdlib -O2 -mgeneral-regs-only -mstrict-align -Wall -Wextra -Werror -Wno-misleading-indentation "-DTCP_MODE=$tcp" "-DIP_LAST=$IpLast" "-DAUDIO_PORT=$Port" "-DPREBUFFER_MS=$PrebufferMs" "-DSPI_CS=$ChipSelect" "-DSPI_DIV=$SpiDivider" -DENDPOINT_EXCEPTION_VECTORS -DENDPOINT_MULTICORE -Isrc -T platform/link.ld platform/start.S platform/audio.c platform/network.c platform/audio_hw.c platform/http.c src/pcm.c src/w5500.c src/config.c -o "build/$name.elf"
+& $gcc -mcpu=cortex-a53 -ffreestanding -fno-stack-protector -fno-pie -nostdlib -O2 -mgeneral-regs-only -mstrict-align -Wall -Wextra -Werror -Wno-misleading-indentation "-DTCP_MODE=$tcp" "-DIP_LAST=$IpLast" "-DAUDIO_PORT=$Port" "-DPREBUFFER_MS=$PrebufferMs" "-DSPI_CS=$ChipSelect" "-DSPI_DIV=$SpiDivider" -DENDPOINT_EXCEPTION_VECTORS -DENDPOINT_MULTICORE -Isrc -T platform/link.ld platform/start.S platform/audio.c platform/network.c platform/audio_hw.c platform/http.c src/pcm.c src/w5500.c src/config.c src/ip_store.c platform/sd_card.c -o "build/$name.elf"
 if($LASTEXITCODE){throw "compile failed"}
 & $objcopy -O binary "build/$name.elf" "build/$name/kernel8.img"
 if($LASTEXITCODE){throw "objcopy failed"}

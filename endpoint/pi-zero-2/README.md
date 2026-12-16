@@ -8,6 +8,12 @@ Connect the W5500 to SPI0 and connect the Pi's I²S output to the receiving boar
 
 Boot the Pi from a microSD card. The default endpoint address is `192.168.1.77/24`. Set the Scream sender to that address and UDP port `4011`. The status page at `http://192.168.1.77/` is available while playback is idle by default.
 
+## Set the IP address
+
+Open **Settings → Advanced → IP address**, enter the full IPv4 address, and select **Save** while playback is idle. After the write has been verified, the page links to the new address. The subnet mask is /24 and the firmware does not configure a gateway. Only the IP address is saved across reboots.
+
+Use the complete Laminary disk image to enable saving on a microSD card or an eMMC module in the Pi's card slot. The `Copy diagnostics` output identifies storage as `1` (SD) or `2` (eMMC) and shows the state of initialization and saving. It reserves two configuration sectors outside the FAT32 boot partition. Copying only the boot files to an existing partition allows playback at the build's default address. To recover the default after losing track of a saved address, write a fresh disk image to a spare microSD card.
+
 ## Build on Windows
 
 Use PowerShell, Node.js for the optional disk-image step, and an Arm GNU bare-metal AArch64 toolchain with `aarch64-none-elf-gcc.exe` and `aarch64-none-elf-objcopy.exe`. Set `LAMINARY_ARM_BIN` to the toolchain's `bin` directory, or install it under `tools/bin`.
@@ -18,7 +24,7 @@ Run these commands from this directory.
 
 ```powershell
 .\build-audio.ps1
-node .\make-image.js .\build\audio-001-udp .\build\endpoint.img
+node .\make-image.js .\build\audio-001-udp .\build\endpoint-0.1.21.img
 ```
 
-The build produces a boot-files ZIP at `build/audio-001-udp.zip`. Use the generated image with a disk imaging tool, or extract the ZIP onto a FAT32 microSD partition.
+The build produces a boot-files ZIP at `build/audio-001-udp.zip`. Write the generated image with a disk imaging tool to enable IP address persistence. The ZIP is useful for updating boot files on a card that already has the reserved configuration area. An audio disk image should be written to a spare microSD card because imaging replaces its existing partition table.

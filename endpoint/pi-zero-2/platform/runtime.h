@@ -4,7 +4,7 @@
 #include "pcm.h"
 
 enum { CORE_AUDIO=0, CORE_WEB=2, CORE_NETWORK=3 };
-enum endpoint_action { HTTP_NONE, HTTP_CONFIG, HTTP_RESET, HTTP_OUTPUT_OFF, HTTP_OUTPUT_ON };
+enum endpoint_action { HTTP_NONE, HTTP_CONFIG, HTTP_SAVE_IP, HTTP_APPLY_IP, HTTP_RESET, HTTP_OUTPUT_OFF, HTTP_OUTPUT_ON };
 enum stream_end { STREAM_OPEN, STREAM_IDLE_TIMEOUT, STREAM_FORMAT_CHANGE, STREAM_TCP_CLOSED };
 
 static inline uint32_t shared_load(const uint32_t *p){return __atomic_load_n(p,__ATOMIC_ACQUIRE);}
@@ -38,6 +38,7 @@ typedef struct {
  bool streaming, output_enabled, phy_ok;
  uint8_t phy;
  uint32_t core_mask, packets, errors, overruns, count;
+ uint32_t ip_storage_error, storage_kind, storage_phase, storage_command, storage_irq;
  uint32_t stream_span_us, stream_max_gap_us;
  uint32_t stream_last_packet_tick_us;
  enum stream_end stream_end_reason;

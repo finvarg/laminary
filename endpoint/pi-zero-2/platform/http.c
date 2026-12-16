@@ -1,3 +1,4 @@
+#include "ip_store.h"
 #include "runtime.h"
 #include "w5500.h"
 #include "web_page.h"
@@ -226,10 +227,33 @@ static void reply_status(const endpoint_status *d){
  p=field(p,"probe_duplicates",d->probe_duplicates);
  p=field(p,"rx",8);
  p=field(p,"block",cfg->block);
- p=add(p,"\"ip\":\"192.168.1.");
- p=num(p,cfg->ip);
+ p=field(p,"ip_storage_error",d->ip_storage_error);
+ p=field(p,"storage_kind",d->storage_kind);
+ p=field(p,"storage_phase",d->storage_phase);
+ p=field(p,"storage_command",d->storage_command);
+ p=field(p,"storage_irq",d->storage_irq);
+ uint8_t ip[4];
+ config_ip_bytes(cfg->ip,ip);
+ p=add(p,"\"ip\":\"");
+ for(unsigned i=0;i<4;i++){
+  if(i)*p++='.';
+  p=num(p,ip[i]);
+ }
  p=add(p,"\"}");
  reply("application/json",status_body,(size_t)(p-status_body),true);
+}
+
+static const char *ip_save_error(unsigned error)
+{
+ switch(error){
+  case IP_STORE_OFFLINE: return "Storage initialization failed. See storage_phase and storage_command under Copy diagnostics.";
+  case IP_STORE_READ_FAILED: return "Could not read the boot device partition table.";
+  case IP_STORE_WRONG_IMAGE: return "The boot device is missing Laminary's reserved IP storage area. Use the complete disk image.";
+  case IP_STORE_NO_RECORD: return "Neither saved-address record could be read or verified.";
+  case IP_STORE_WRITE_FAILED: return "The boot device rejected the address write.";
+  case IP_STORE_VERIFY_FAILED: return "Could not verify the saved address. The address was not applied.";
+  default: return "Could not save the address. Stop the sender and try again.";
+ }
 }
 
 static void handle_request(void){
@@ -264,6 +288,17 @@ static void handle_request(void){
   else{
    config_copy(&response.next,cfg);
    ok=config_command(&response.next,request+14);
+   if(ok&&prefix(request+14,"ip=")){
+    bool saved=network_web_apply(HTTP_SAVE_IP,&response.next);
+    if(saved){
+     if(response.next.ip!=cfg->ip)response.action=HTTP_APPLY_IP;
+     reply_text("Address saved.",true);
+    }else{
+     if(network_web_snapshot(&snapshot))reply_text(ip_save_error(snapshot.ip_storage_error),false);
+     else reply_text("Storage status unavailable.",false);
+    }
+    return;
+   }
    if(ok)response.action=HTTP_CONFIG;
   }
   reply_text(ok?"OK (volatile)":"Invalid setting.",ok);

@@ -2,13 +2,13 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>endpoint 0.1.20</title>
+<title>endpoint 0.1.21</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#17151e;color:#d9d9d9;font:14px/1.55 ui-monospace,Consolas,"Courier New",monospace;padding:24px}
 main{max-width:460px}
-h1{font-weight:normal;margin:0}
-.brand{display:block;color:#d9d9d9;margin-bottom:4px}
+h1{font:inherit;position:relative;margin:0}
+.brand{position:absolute;top:0;left:0;line-height:1}
 .wordmark{font:inherit;font-size:clamp(7px,1.52vw,12px);line-height:1.08;white-space:pre;margin:0 0 8px;letter-spacing:0}
 small,.muted{color:#aaa4b2}
 nav,.actions{display:flex;flex-wrap:wrap;gap:4px 18px}
@@ -28,6 +28,7 @@ h2{font-size:14px;color:#b778df;font-weight:normal;margin:0 0 6px}
 .empty{color:#5d5669}
 input,select,textarea{background:#17151e;border:1px dashed #77717f;color:inherit;font:inherit;padding:2px 4px;max-width:100%}
 input[type="number"]{width:7ch}
+#ip{width:17ch}
 input[type="checkbox"]{accent-color:#e9b949;vertical-align:middle}
 .controls{display:flex;flex-wrap:wrap;gap:0 8px;align-items:center}
 form{margin:0 0 5px}
@@ -36,13 +37,13 @@ textarea{width:100%;margin-top:5px}
 [hidden]{display:none!important}
 </style>
 <main>
-<h1 aria-label="Laminary endpoint"><span class="brand">Laminary</span><pre class="wordmark" aria-hidden="true">                  __            _       __
+<h1 aria-label="Laminary endpoint"><span class="brand" aria-hidden="true">Laminary</span><pre class="wordmark" aria-hidden="true">                  __            _       __
   ___  ____  ____/ /___  ____  (_)___  / /_
  / _ \/ __ \/ __  / __ \/ __ \/ / __ \/ __/
 /  __/ / / / /_/ / /_/ / /_/ / / / / / /_
 \___/_/ /_/\__,_/ .___/\____/_/_/ /_/\__/
                /_/</pre></h1>
-<div><span id="version">Version 0.1.20</span><span id="build-id" class="muted"></span></div>
+<div><span id="version">Version 0.1.21</span><span id="build-id" class="muted"></span></div>
 <small>Pi Zero 2 W ARM64</small>
 <nav aria-label="Endpoint">
   <button type="button" aria-pressed="true" aria-controls="status" data-page="status">[Status]</button>
@@ -100,7 +101,7 @@ textarea{width:100%;margin-top:5px}
       <button disabled>[Apply]</button>
       <p class="muted" role="status"></p>
     </form>
-    <p class="muted">Stop the sender before applying changes. A reboot restores the image defaults.</p>
+    <p class="muted">Stop the sender before applying changes. The IP address is saved to the boot device. Other settings reset on reboot.</p>
   </section>
   <section>
     <h2>Advanced</h2>
@@ -113,7 +114,7 @@ textarea{width:100%;margin-top:5px}
         <p class="muted" role="status"></p>
       </form>
       <form data-key="ip">
-        <div class="row"><label for="ip">IP last octet</label><span class="controls"><input id="ip" type="number" min="1" max="254" step="1" required disabled><button disabled>[Apply]</button></span></div>
+        <div class="row"><label for="ip">IP address</label><span class="controls"><input id="ip" type="text" inputmode="url" maxlength="15" pattern="[0-9]{1,3}(\.[0-9]{1,3}){3}" required disabled><button disabled>[Save]</button></span></div>
         <p class="muted" role="status"></p>
       </form>
       <form data-key="spi">
@@ -145,7 +146,7 @@ function configValues() {
     web_disabled: state.disable_web_during_playback,
     protocol: state.tcp ? "tcp" : "udp",
     port: state.port,
-    ip: state.ip.split(".").pop(),
+    ip: state.ip,
     spi: Math.round(250000000 / state.spi),
     block: state.block
   };
@@ -222,9 +223,9 @@ function showConnection() {
   else show("connection", "Waiting for endpoint status.");
 }
 
-async function request(path, method = "GET") {
+async function request(path, method = "GET", timeoutMs = 2000) {
   const abort = new AbortController();
-  const timeout = setTimeout(() => abort.abort(), 2000);
+  const timeout = setTimeout(() => abort.abort(), timeoutMs);
   try {
     const response = await fetch(path, { method, cache: "no-store", signal: abort.signal });
     const text = await response.text();
@@ -267,11 +268,14 @@ async function update(command, message, value, key) {
   try {
     if (reading) await reading;
     const path = key === "buffer" ? "/prebuffer?ms=" + value : "/command?" + command;
-    await request(path, "POST");
-    if (key === "ip" && value !== state.ip.split(".").pop()) {
-      newAddress = "192.168.1." + value;
-      showApplyMessage(message, "Address changed.", "success");
-      showConnection();
+    await request(path, "POST", key === "ip" ? 5000 : 2000);
+    if (key === "ip") {
+      delete $("ip").form.dataset.dirty;
+      showApplyMessage(message, "Address saved.", "success");
+      if (value !== state.ip) {
+        newAddress = value;
+        showConnection();
+      }
       return;
     }
     if (!await refresh()) {
@@ -300,6 +304,15 @@ for (const form of forms) {
   form.addEventListener("submit", event => {
     event.preventDefault();
     const value = input.type === "checkbox" ? String(input.checked) : input.value;
+    if (key === "ip") {
+      const octets = value.split(".");
+      if (octets.length !== 4 || octets.some(octet => !/^(0|[1-9][0-9]{0,2})$/.test(octet) || Number(octet) > 255)
+          || Number(octets[0]) === 0 || Number(octets[0]) === 127 || Number(octets[0]) >= 224
+          || Number(octets[3]) === 0 || Number(octets[3]) === 255) {
+        showApplyMessage(form.querySelector("p"), "Enter a valid IPv4 host address.", "error");
+        return;
+      }
+    }
     const wireValue = input.type === "checkbox" ? Number(input.checked) : value;
     update(key + "=" + wireValue, form.querySelector("p"), value, key);
   });

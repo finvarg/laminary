@@ -1,3 +1,4 @@
+#include "sd_card.h"
 #include <stdint.h>
 #include <stddef.h>
 #include <stdbool.h>
@@ -223,8 +224,9 @@ static void track_probe(uint8_t *p,size_t n){
 #ifndef SPI_DIV
 #define SPI_DIV 8
 #endif
-static const uint8_t ip[4]={192,168,1,IP_LAST};
-static endpoint_config cfg={IP_LAST,AUDIO_PORT,TCP_MODE,SPI_DIV,PREBUFFER_MS,256,true};
+static endpoint_config cfg={IPV4(192,168,1,IP_LAST),AUDIO_PORT,TCP_MODE,SPI_DIV,PREBUFFER_MS,256,true};
+static ip_store saved_ip;
+static uint32_t pending_ip, pending_ip_since;
 /* Only core 2 submits requests; only core 3 touches the SPI controller. */
 enum rpc_kind { RPC_SPI, RPC_SNAPSHOT, RPC_APPLY };
 enum rpc_state { RPC_PENDING=1, RPC_DONE=2 };
@@ -272,6 +274,12 @@ bool network_web_apply(enum endpoint_action action,const endpoint_config *config
 
 static void snapshot(endpoint_status *d){
  config_copy(&d->config,&cfg);
+ sd_card_diagnostics sd=sd_card_status();
+ d->ip_storage_error=saved_ip.error;
+ d->storage_kind=sd.kind;
+ d->storage_phase=sd.phase;
+ d->storage_command=sd.command;
+ d->storage_irq=sd.irq;
  d->format.rate=q.format.rate;
  d->format.bits=q.format.bits;
  d->format.channels=q.format.channels;
@@ -312,7 +320,30 @@ static void snapshot(endpoint_status *d){
  d->spi_audio_read_us=spi_audio_read_us;
 }
 
+static bool activate_ip(void)
+{
+ if (!pending_ip) return true;
+ uint8_t bytes[4];
+ config_ip_bytes(pending_ip, bytes);
+ if (!transfer(0,15,0,true,bytes,4)) {
+  diagnostic_errors++;
+  return false;
+ }
+ cfg.ip = pending_ip;
+ pending_ip = 0;
+ return true;
+}
+
 static bool apply_settings(enum endpoint_action action,const endpoint_config *config){
+ if(action==HTTP_APPLY_IP)return activate_ip();
+ if(action==HTTP_SAVE_IP){
+  if(q.configured || pending_ip || !ip_store_save(&saved_ip,config->ip))return false;
+  if(config->ip!=cfg.ip){
+   pending_ip=config->ip;
+   pending_ip_since=REG(TIMER_US);
+  }
+  return true;
+ }
  if(q.configured)return false;
  if(action==HTTP_RESET){
   diagnostic_packets=diagnostic_errors=0;
@@ -326,7 +357,8 @@ static bool apply_settings(enum endpoint_action action,const endpoint_config *co
   return true;
  }
  if(action!=HTTP_CONFIG)return false;
- unsigned old_ip=cfg.ip,old_port=cfg.port,old_tcp=cfg.tcp,old_spi=cfg.spi;
+ if(config->ip!=cfg.ip||pending_ip)return false;
+ unsigned old_port=cfg.port,old_tcp=cfg.tcp,old_spi=cfg.spi;
  config_copy(&cfg,config);
  shared_store(&web_disabled,cfg.disable_web_during_playback);
  if(cfg.spi!=old_spi){
@@ -341,11 +373,7 @@ static bool apply_settings(enum endpoint_action action,const endpoint_config *co
    }
   }
  }
- if(cfg.ip!=old_ip){
-  uint8_t a[4]={192,168,1,cfg.ip};
-  if(!transfer(0,15,0,true,a,4)){diagnostic_errors++;return false;}
- }
- if(cfg.port!=old_port||cfg.tcp!=old_tcp||cfg.ip!=old_ip){
+ if(cfg.port!=old_port||cfg.tcp!=old_tcp){
   uint8_t p[2]={cfg.port>>8,cfg.port};
   if(!command(0x10)||!write8(0,1,cfg.tcp?1:2)||!transfer(0,4,1,true,p,2)
      ||!command(1)||(cfg.tcp&&!command(2))){
@@ -415,7 +443,12 @@ void network_main(void){
  for(unsigned p=7;p<=11;p++)gpio_alt(p,4);REG(SPI)=CS|0x30;REG(SPI+8)=SPI_DIV; /* conservative initial SPI divider */
  uint8_t v=0; diagnostic_stage=1;if(!read8(0x39,0,&v)||v!=4)goto fail;
  diagnostic_stage=2;if(!write8(0,0,0x80))goto fail;for(unsigned i=0;i<1000000;i++){if(!read8(0,0,&v))goto fail;if(!(v&0x80))break;if(i==999999)goto fail;}
- diagnostic_stage=3;uint8_t mac[]={2,0x53,0x43,0x52,0,0x52},mask[]={255,255,255,0},gateway[]={0,0,0,0},addr[4];for(unsigned i=0;i<4;i++)addr[i]=ip[i];
+ diagnostic_stage=3;
+ if(!sd_card_init())saved_ip.error=IP_STORE_OFFLINE;
+ else if(ip_store_open(&saved_ip,sd_card_read,sd_card_write)&&saved_ip.address)
+  cfg.ip=saved_ip.address;
+ uint8_t mac[]={2,0x53,0x43,0x52,0,0x52},mask[]={255,255,255,0},gateway[]={0,0,0,0},addr[4];
+ config_ip_bytes(cfg.ip,addr);
  if(!transfer(0,1,0,true,gateway,4)||!transfer(0,5,0,true,mask,4)||!transfer(0,9,0,true,mac,6)||!transfer(0,15,0,true,addr,4))goto fail;
  diagnostic_stage=4;for(unsigned s=0;s<8;s++){if(!write8(0x1e,(uint8_t)(1+4*s),s==0?8:s==1?2:0)||!write8(0x1f,(uint8_t)(1+4*s),s==0?2:s==1?8:0))goto fail;}
  diagnostic_stage=5;uint8_t port[]={AUDIO_PORT>>8,AUDIO_PORT&255}; /* 4011 */
@@ -429,7 +462,10 @@ void network_main(void){
  bool was_blocked=false;
  for(;;){
   if(q.configured && (uint32_t)(REG(TIMER_US)-last_pcm_us)>=250000u)end_stream(STREAM_IDLE_TIMEOUT);
-  int n=receive_audio(&w);
+  if(pending_ip&&(uint32_t)(REG(TIMER_US)-pending_ip_since)>=3500000u){
+   if(!activate_ip())pending_ip_since=REG(TIMER_US);
+  }
+  int n=pending_ip?0:receive_audio(&w);
   if(n>0){
    diagnostic_packets++;
    track_probe(packet,(size_t)n);

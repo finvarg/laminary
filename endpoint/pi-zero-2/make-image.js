@@ -6,6 +6,19 @@ const first=start+reserved+2*fatS,clusters=total-reserved-2*fatS;
 const b=Buffer.alloc((start+total)*S);
 const u16=(o,x)=>b.writeUInt16LE(x,o),u32=(o,x)=>b.writeUInt32LE(x,o);
 b[446]=0x80;b[447]=0x20;b[448]=0x21;b[449]=0;b[450]=0x0c;b[451]=0xfe;b[452]=0xff;b[453]=0xff;u32(454,start);u32(458,total);u16(510,0xaa55);
+// These two alternating records are outside the FAT32 boot partition.
+const ipMarker = 'LAMINARY-NET-IP1';
+b.write(ipMarker, 384, 'ascii');
+for (const sector of [64, 65]) {
+ const offset = sector * S;
+ b.write(ipMarker, offset, 'ascii');
+ let crc = 0xffffffff;
+ for (let i = offset; i < offset + S - 4; i++) {
+  crc ^= b[i];
+  for (let bit = 0; bit < 8; bit++) crc = (crc >>> 1) ^ ((crc & 1) ? 0xedb88320 : 0);
+ }
+ u32(offset + S - 4, (~crc) >>> 0);
+}
 let o=start*S;b.set([0xeb,0x58,0x90],o);b.write('MSWIN4.1',o+3,'ascii');u16(o+11,S);b[o+13]=1;u16(o+14,reserved);b[o+16]=2;b[o+21]=0xf8;u16(o+24,63);u16(o+26,255);u32(o+28,start);u32(o+32,total);u32(o+36,fatS);u32(o+44,2);u16(o+48,1);u16(o+50,6);b[o+64]=0x80;b[o+66]=0x29;u32(o+67,0x41554431);b.write('AUDIO001   ',o+71,'ascii');b.write('FAT32   ',o+82,'ascii');u16(o+510,0xaa55);b.copy(b,(start+6)*S,o,o+S);
 const fat=Buffer.alloc(fatS*S);fat.writeUInt32LE(0x0ffffff8,0);fat.writeUInt32LE(0x0fffffff,4);fat.writeUInt32LE(0x0fffffff,8);
 let next=3,dir=first*S,slot=0;
