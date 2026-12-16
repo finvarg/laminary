@@ -1,6 +1,6 @@
 # Laminary Endpoint for Raspberry Pi Zero 2 W
 
-A bare-metal Scream receiver for the Raspberry Pi Zero 2 W and a W5500 Ethernet module. The Pi receives PCM over Ethernet through the W5500 on SPI0 and outputs I²S using DMA. The current source version is 0.1.20.
+A bare-metal Scream receiver for the Raspberry Pi Zero 2 W and a W5500 Ethernet module. The Pi receives PCM over Ethernet through the W5500 on SPI0 and outputs I²S using DMA.
 
 ## Run
 
