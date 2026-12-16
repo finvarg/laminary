@@ -1,0 +1,11 @@
+# KiCad local state
+*.kicad_prl
+*.kicad_pcb-bak
+*-backups/
+~*.lck
+
+# Endpoint toolchain and generated files
+/endpoint/pi-zero-2/tools/
+/endpoint/pi-zero-2/build/
+/endpoint/pi-zero-2/platform/web_page.h
+/endpoint/pi-zero-2/tests/*.exe

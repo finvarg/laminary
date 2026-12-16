@@ -1,0 +1,10 @@
+(version 1)
+(rule "MDI track width per trial stackup"
+  (condition "A.Type == 'Track' && (A.NetName == 'ETH_RX_N' || A.NetName == 'ETH_RX_P' || A.NetName == 'ETH_TX_N' || A.NetName == 'ETH_TX_P')")
+  (constraint track_width (min 0.135mm) (opt 0.135mm) (max 0.135mm)))
+(rule "RX pair geometric skew within 0.10 mm"
+  (condition "A.NetName == 'ETH_RX_N' || A.NetName == 'ETH_RX_P'")
+  (constraint skew (max 0.10mm)))
+(rule "TX pair geometric skew within 0.10 mm"
+  (condition "A.NetName == 'ETH_TX_N' || A.NetName == 'ETH_TX_P'")
+  (constraint skew (max 0.10mm)))

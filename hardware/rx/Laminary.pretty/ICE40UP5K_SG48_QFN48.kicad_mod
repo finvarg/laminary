@@ -1,0 +1,313 @@
+(footprint "ICE40UP5K_SG48_QFN48"
+(version 20260206)
+(generator "pcbnew")
+		(layer "F.Cu")
+		(property "Reference" "REF**"
+			(at 0 -4.5 0)
+			(layer "F.Fab")
+			(effects
+				(font
+					(size 0.85 0.85)
+					(thickness 0.13)
+				)
+			)
+		)
+		(property "Value" "ICE40UP5K_SG48_QFN48"
+			(at 0 4.5 0)
+			(layer "F.Fab")
+			(effects
+				(font
+					(size 0.85 0.85)
+					(thickness 0.13)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(attr smd)
+		(duplicate_pad_numbers_are_jumpers no)
+		(fp_rect
+			(start -3.5 -3.5)
+			(end 3.5 3.5)
+			(stroke
+				(width 0.1)
+				(type default)
+			)
+			(fill no)
+			(layer "F.Fab")
+		)
+		(pad "1" smd rect
+			(at -3.53 -2.75)
+			(size 0.72 0.25)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+		)
+		(pad "2" smd rect
+			(at -3.53 -2.25)
+			(size 0.72 0.25)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+		)
+		(pad "3" smd rect
+			(at -3.53 -1.75)
+			(size 0.72 0.25)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+		)
+		(pad "4" smd rect
+			(at -3.53 -1.25)
+			(size 0.72 0.25)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+		)
+		(pad "5" smd rect
+			(at -3.53 -0.75)
+			(size 0.72 0.25)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+		)
+		(pad "6" smd rect
+			(at -3.53 -0.25)
+			(size 0.72 0.25)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+		)
+		(pad "7" smd rect
+			(at -3.53 0.25)
+			(size 0.72 0.25)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+		)
+		(pad "8" smd rect
+			(at -3.53 0.75)
+			(size 0.72 0.25)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+		)
+		(pad "9" smd rect
+			(at -3.53 1.25)
+			(size 0.72 0.25)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+		)
+		(pad "10" smd rect
+			(at -3.53 1.75)
+			(size 0.72 0.25)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+		)
+		(pad "11" smd rect
+			(at -3.53 2.25)
+			(size 0.72 0.25)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+		)
+		(pad "12" smd rect
+			(at -3.53 2.75)
+			(size 0.72 0.25)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+		)
+		(pad "13" smd rect
+			(at -2.75 3.53)
+			(size 0.25 0.72)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+		)
+		(pad "14" smd rect
+			(at -2.25 3.53)
+			(size 0.25 0.72)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+		)
+		(pad "15" smd rect
+			(at -1.75 3.53)
+			(size 0.25 0.72)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+		)
+		(pad "16" smd rect
+			(at -1.25 3.53)
+			(size 0.25 0.72)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+		)
+		(pad "17" smd rect
+			(at -0.75 3.53)
+			(size 0.25 0.72)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+		)
+		(pad "18" smd rect
+			(at -0.25 3.53)
+			(size 0.25 0.72)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+		)
+		(pad "19" smd rect
+			(at 0.25 3.53)
+			(size 0.25 0.72)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+		)
+		(pad "20" smd rect
+			(at 0.75 3.53)
+			(size 0.25 0.72)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+		)
+		(pad "21" smd rect
+			(at 1.25 3.53)
+			(size 0.25 0.72)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+		)
+		(pad "22" smd rect
+			(at 1.75 3.53)
+			(size 0.25 0.72)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+		)
+		(pad "23" smd rect
+			(at 2.25 3.53)
+			(size 0.25 0.72)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+		)
+		(pad "24" smd rect
+			(at 2.75 3.53)
+			(size 0.25 0.72)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+		)
+		(pad "25" smd rect
+			(at 3.53 2.75)
+			(size 0.72 0.25)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+		)
+		(pad "26" smd rect
+			(at 3.53 2.25)
+			(size 0.72 0.25)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+		)
+		(pad "27" smd rect
+			(at 3.53 1.75)
+			(size 0.72 0.25)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+		)
+		(pad "28" smd rect
+			(at 3.53 1.25)
+			(size 0.72 0.25)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+		)
+		(pad "29" smd rect
+			(at 3.53 0.75)
+			(size 0.72 0.25)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+		)
+		(pad "30" smd rect
+			(at 3.53 0.25)
+			(size 0.72 0.25)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+		)
+		(pad "31" smd rect
+			(at 3.53 -0.25)
+			(size 0.72 0.25)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+		)
+		(pad "32" smd rect
+			(at 3.53 -0.75)
+			(size 0.72 0.25)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+		)
+		(pad "33" smd rect
+			(at 3.53 -1.25)
+			(size 0.72 0.25)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+		)
+		(pad "34" smd rect
+			(at 3.53 -1.75)
+			(size 0.72 0.25)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+		)
+		(pad "35" smd rect
+			(at 3.53 -2.25)
+			(size 0.72 0.25)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+		)
+		(pad "36" smd rect
+			(at 3.53 -2.75)
+			(size 0.72 0.25)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+		)
+		(pad "37" smd rect
+			(at 2.75 -3.53)
+			(size 0.25 0.72)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+		)
+		(pad "38" smd rect
+			(at 2.25 -3.53)
+			(size 0.25 0.72)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+		)
+		(pad "39" smd rect
+			(at 1.75 -3.53)
+			(size 0.25 0.72)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+		)
+		(pad "40" smd rect
+			(at 1.25 -3.53)
+			(size 0.25 0.72)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+		)
+		(pad "41" smd rect
+			(at 0.75 -3.53)
+			(size 0.25 0.72)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+		)
+		(pad "42" smd rect
+			(at 0.25 -3.53)
+			(size 0.25 0.72)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+		)
+		(pad "43" smd rect
+			(at -0.25 -3.53)
+			(size 0.25 0.72)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+		)
+		(pad "44" smd rect
+			(at -0.75 -3.53)
+			(size 0.25 0.72)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+		)
+		(pad "45" smd rect
+			(at -1.25 -3.53)
+			(size 0.25 0.72)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+		)
+		(pad "46" smd rect
+			(at -1.75 -3.53)
+			(size 0.25 0.72)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+		)
+		(pad "47" smd rect
+			(at -2.25 -3.53)
+			(size 0.25 0.72)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+		)
+		(pad "48" smd rect
+			(at -2.75 -3.53)
+			(size 0.25 0.72)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+		)
+		(pad "49" smd rect
+			(at 0 0)
+			(size 5.6 5.6)
+			(layers "F.Cu" "F.Mask")
+		)
+		(embedded_fonts no)
+		(pad "" smd rect (at -1.72 -1.72) (size 1.36 1.36) (layers "F.Paste"))
+		(pad "" smd rect (at -1.72 0) (size 1.36 1.36) (layers "F.Paste"))
+		(pad "" smd rect (at -1.72 1.72) (size 1.36 1.36) (layers "F.Paste"))
+		(pad "" smd rect (at 0 -1.72) (size 1.36 1.36) (layers "F.Paste"))
+		(pad "" smd rect (at 0 0) (size 1.36 1.36) (layers "F.Paste"))
+		(pad "" smd rect (at 0 1.72) (size 1.36 1.36) (layers "F.Paste"))
+		(pad "" smd rect (at 1.72 -1.72) (size 1.36 1.36) (layers "F.Paste"))
+		(pad "" smd rect (at 1.72 0) (size 1.36 1.36) (layers "F.Paste"))
+		(pad "" smd rect (at 1.72 1.72) (size 1.36 1.36) (layers "F.Paste"))
+(model "${KICAD10_3DMODEL_DIR}/Package_DFN_QFN.3dshapes/QFN-48-1EP_7x7mm_P0.5mm_EP5.15x5.15mm.step" (offset (xyz 0 0 0)) (scale (xyz 1 1 1)) (rotate (xyz 0 0 0)))
+)
