@@ -14,7 +14,7 @@ A good CD player can sometimes sound more convincing than an expensive streamer 
 
 Specialized switches, network reclockers, optical links, and wireless bridges act on individual parts of the network path. Each intervention changes how the system operates and can affect the sound in its own way. An optical link breaks the conductive path between devices, while a media converter on the receiving side adds active circuitry that can itself be a source of interference. In Laminary, the transmitter, dedicated link, and receiver are designed together so their interactions can be addressed at the system level.
 
-**Laminary TX → dedicated Ethernet link → Laminary RX → I²S → FifoPi → DAC**
+![Laminary signal path: PCM source → Laminary TX ⇄ dedicated Ethernet ⇄ Laminary RX → I²S → FifoPi → DAC](docs/images/laminary-signal-flow.png)
 
 TX and RX connect directly, without a switch or unrelated traffic on the link. With both ends under our control, buffering, packet timing, and the electrical characteristics of the link can be designed together.
 
