@@ -22,7 +22,7 @@ TX and RX connect directly, without a switch or unrelated traffic on the link. W
 
 **Laminary TX** is a separate device with two Ethernet ports. It receives and buffers PCM on the port facing the source. FPGA logic schedules frames on the second port, which is dedicated to the receiver.
 
-**Laminary RX** is a custom FPGA board designed for Ian Canada's **FifoPi**. An Ethernet PHY feeds the FPGA directly. A FIFO bridges the network and audio clock domains, and the FPGA outputs samples over I²S.
+**Laminary RX** is a custom FPGA board designed for Ian Canada's [**FifoPi**](https://github.com/iancanada/DocumentDownload). An Ethernet PHY feeds the FPGA directly. A FIFO bridges the network and audio clock domains, and the FPGA outputs samples over I²S.
 
 ![3D render of the Laminary RX board](docs/images/Laminary-RX-RevA-3D.png)
 
