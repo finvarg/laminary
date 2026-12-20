@@ -18,7 +18,7 @@ Specialized switches, network reclockers, optical links, and wireless bridges ac
   <img src="docs/images/laminary-signal-flow.png" width="66%" alt="Laminary signal path: PCM source → Laminary TX ⇄ dedicated Ethernet ⇄ Laminary RX → I²S → FifoPi → DAC">
 </p>
 
-TX and RX connect directly, without a switch or unrelated traffic on the link. With both ends under our control, buffering, packet timing, and the electrical characteristics of the link can be designed together.
+TX and RX connect directly, without a switch or unrelated traffic on the link. The design coordinates buffering, packet timing, and the electrical characteristics of the link across both ends.
 
 ## Target hardware
 
@@ -30,6 +30,6 @@ TX and RX connect directly, without a switch or unrelated traffic on the link. W
 
 ## Network sources
 
-**Laminary RX can also connect directly to a conventional network audio source.** The current Laminary Endpoint prototype runs on a Raspberry Pi Zero 2 W with a W5500 and already receives PCM over Scream. Optional UPnP/DLNA support is planned for sources that can deliver PCM. We're also interested in Diretta. Its approach to pacing network audio shares many of Laminary's goals and looks promising.
+**Laminary RX can also connect directly to a conventional network audio source.** The current Laminary Endpoint prototype runs on a Raspberry Pi Zero 2 W with a W5500 and already receives PCM over Scream. Optional UPnP/DLNA support is planned for sources that can deliver PCM. Diretta takes a similar approach to pacing network audio and serves as a reference for Laminary.
 
 For Laminary TX, the initial plan is to use existing servers and players that can stream PCM over the network. **Laminary Server** is planned for a later stage.
