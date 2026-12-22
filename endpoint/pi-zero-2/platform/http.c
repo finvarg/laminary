@@ -72,7 +72,7 @@ static struct {
  enum endpoint_action action;
  endpoint_config next;
 } response;
-static char request[2048],status_body[2816];
+static char request[2048],status_body[4608];
 static size_t request_len;
 static uint32_t last_progress_us;
 static bool connected,suspended;
@@ -144,7 +144,7 @@ static void send_step(bool streaming,uint32_t now){
 }
 
 static void reply_status(const endpoint_status *d){
- static const char *const end_reason[]={"none","idle_timeout","format_change","tcp_closed"};
+ static const char *const end_reason[]={"none","idle_timeout","format_change","tcp_closed","upnp_stop","upnp_eof","upnp_timeout","upnp_error","upnp_uri_replaced","upnp_seek"};
  const endpoint_config *cfg=&d->config;
  char *p=status_body;uint64_t ticks,freq;__asm__ volatile("mrs %0,cntpct_el0":"=r"(ticks));__asm__ volatile("mrs %0,cntfrq_el0":"=r"(freq));
  p=add(p,d->audio.playing?"{\"playing\":true,":"{\"playing\":false,");
@@ -165,6 +165,86 @@ static void reply_status(const endpoint_status *d){
  p=add(p,d->streaming?"\"streaming\":true,":"\"streaming\":false,");
  p=add(p,cfg->disable_web_during_playback?
      "\"disable_web_during_playback\":true,":"\"disable_web_during_playback\":false,");
+ p=add(p,"\"upnp_failure\":\"");
+ p=add(p,d->upnp.failure?d->upnp.failure:"none");
+ p=add(p,"\",");
+ p=field(p,"upnp_gapless_transitions",d->upnp.gapless_transitions);
+ p=field(p,"upnp_next_uri_requests",d->upnp.next_uri_requests);
+ p=field(p,"upnp_next_uri_accepted",d->upnp.next_uri_accepted);
+ p=field(p,"upnp_next_uri_tick_us",d->upnp.next_uri_tick);
+ p=field(p,"upnp_next_prefetch_tick_us",d->upnp.next_prefetch_tick);
+ p=field(p,"upnp_next_ready_tick_us",d->upnp.next_ready_tick);
+ p=field(p,"upnp_eof_tick_us",d->upnp.eof_tick);
+ p=add(p,"\"upnp_next_state_at_eof\":\"");
+ p=add(p,d->upnp.next_state_at_eof?d->upnp.next_state_at_eof:"none");
+ p=add(p,"\",");
+ p=field(p,"upnp_next_wav_ready",d->upnp.next_wav_ready);
+ p=add(p,"\"upnp_next_wav_failure\":\"");
+ p=add(p,d->upnp.next_wav_failure?d->upnp.next_wav_failure:"none");
+ p=add(p,"\",");
+ p=field(p,"upnp_http_status",d->upnp.http_status);
+ p=field(p,"upnp_signature",d->upnp.signature);
+ p=field(p,"upnp_wav_format",d->upnp.wav_format);
+ p=field(p,"upnp_socket_state",d->upnp.socket_state);
+ p=field(p,"upnp_wav_rate",d->upnp.wav_rate);
+ p=field(p,"upnp_wav_channels",d->upnp.wav_channels);
+ p=field(p,"upnp_wav_bits",d->upnp.wav_bits);
+ p=field(p,"upnp_wav_align",d->upnp.wav_align);
+ p=field(p,"upnp_wav_chunk",d->upnp.wav_chunk);
+ p=field(p,"upnp_wav_chunk_size",d->upnp.wav_chunk_size);
+ p=field(p,"upnp_tcp_empty_us",d->upnp.tcp_empty_us);
+ p=field(p,"upnp_tcp_batch_wait_us",d->upnp.tcp_batch_wait_us);
+ p=field(p,"upnp_pcm_backpressure_us",d->upnp.pcm_backpressure_us);
+ p=field(p,"upnp_poll_us",d->upnp.poll_us);
+ p=field(p,"upnp_control_us",d->upnp.control_us);
+ p=field(p,"upnp_media_reg_us",d->upnp.media_reg_us);
+ p=field(p,"upnp_media_read_us",d->upnp.media_read_us);
+ p=field(p,"upnp_pcm_ingest_us",d->upnp.pcm_ingest_us);
+ p=field(p,"upnp_soap_requests",d->upnp.soap_requests);
+ p=field(p,"upnp_position_requests",d->upnp.position_requests);
+ p=field(p,"upnp_position_acks",d->upnp.position_acks);
+ p=field(p,"upnp_position_seconds",d->upnp.position_seconds);
+ p=add(p,"\"upnp_position_peers\":[");
+ bool first_peer=true;
+ for(unsigned i=0;i<UPNP_POSITION_PEERS;i++){
+  const upnp_position_peer *peer=&d->upnp.position_peers[i];
+  if(!peer->requests)continue;
+  if(!first_peer)*p++=',';
+  first_peer=false;
+  p=add(p,"{\"ip\":\"");
+  for(int shift=24;shift>=0;shift-=8){
+   if(shift<24)*p++='.';
+   p=num(p,(peer->ip>>shift)&255u);
+  }
+  p=add(p,"\",");
+  p=field(p,"requests",peer->requests);
+  p=field(p,"acks",peer->acks);
+  p=field(p,"last_tick_us",peer->tick);
+  p=field(p,"seconds",peer->seconds);
+  p[-1]='}';
+ }
+ p=add(p,"],\"upnp_media_host\":\"");
+ for(int shift=24;shift>=0;shift-=8){
+  if(shift<24)*p++='.';
+  p=num(p,(d->upnp.media_ip>>shift)&255u);
+ }
+ p=add(p,"\",");
+ p=field(p,"upnp_media_port",d->upnp.media_port);
+ p=field(p,"upnp_control_faults",d->upnp.control_faults);
+ p=field(p,"upnp_control_timeouts",d->upnp.control_timeouts);
+ p=field(p,"upnp_event_requests",d->upnp.event_requests);
+ p=field(p,"upnp_notify_sent",d->upnp.notify_sent);
+ p=field(p,"upnp_notify_ok",d->upnp.notify_ok);
+ p=field(p,"upnp_notify_errors",d->upnp.notify_errors);
+ p=field(p,"upnp_set_uri_tick_us",d->upnp.set_uri_tick);
+ p=field(p,"upnp_play_tick_us",d->upnp.play_tick);
+ p=field(p,"upnp_stop_tick_us",d->upnp.stop_tick);
+ p=field(p,"upnp_position_tick_us",d->upnp.position_tick);
+ p=field(p,"upnp_stream_end_tick_us",d->upnp.stream_end_tick);
+ p=add(p,"\"upnp_last_rejected_action\":\"");
+ p=add(p,d->upnp.last_rejected_action);
+ p=add(p,"\",");
+ p=add(p,d->upnp_mode?"\"upnp_mode\":true,":"\"upnp_mode\":false,");
  p=add(p,d->output_enabled?"\"output_enabled\":true,":"\"output_enabled\":false,");
  p=field(p,"rate",d->format.rate);
  p=field(p,"bits",d->format.bits);
@@ -195,7 +275,11 @@ static void reply_status(const endpoint_status *d){
  p=field(p,"tcp",cfg->tcp);
  p=field(p,"spi",250000000u/cfg->spi);
  uint8_t phy=d->phy;bool phy_ok=d->phy_ok;
+#ifdef ENDPOINT_PI3_NATIVE
+ p=add(p,"\"ethernet_mbps\":null,");
+#else
  p=field(p,"ethernet_mbps",phy_ok&&(phy&1)?((phy&2)?100:10):0);
+#endif
  p=add(p,"\"ethernet_full_duplex\":");
  p=add(p,phy_ok&&(phy&1)?((phy&4)?"true,":"false,"):"null,");
  p=field(p,"cs",SPI_CS);
@@ -271,6 +355,10 @@ static void handle_request(void){
   reply_status(&snapshot);
  }else if(snapshot.streaming && prefix(request,"POST ")){
   reply_text("Stop playback before changing settings.",false);
+ }else if(prefix(request,"POST /upnp?enabled=0 ")||prefix(request,"POST /upnp?enabled=1 ")){
+  bool enable=prefix(request,"POST /upnp?enabled=1 ");
+  bool ok=network_web_apply(enable?HTTP_UPNP_ON:HTTP_UPNP_OFF,cfg);
+  reply_text(ok?(enable?"UPnP enabled":"Scream enabled"):"Could not change input mode.",ok);
  }else if(prefix(request,"POST /prebuffer?ms=")){
   const char *p=request+19;
   unsigned v=0;

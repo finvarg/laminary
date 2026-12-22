@@ -30,6 +30,10 @@ TX and RX connect directly, without a switch or unrelated traffic on the link. T
 
 ## Network sources
 
-**Laminary RX can also connect directly to a conventional network audio source.** The current Laminary Endpoint prototype runs on a Raspberry Pi Zero 2 W with a W5500 and already receives PCM over Scream. Optional UPnP/DLNA support is planned for sources that can deliver PCM. Diretta takes a similar approach to pacing network audio and serves as a reference for Laminary.
+**Laminary RX can also connect directly to a conventional network audio source.** Laminary Endpoint runs on Raspberry Pi Zero 2 W with a W5500 and has an experimental Raspberry Pi 3 Model B+ build for its onboard Ethernet port. Scream is the default input. UPnP/DLNA renderer mode is available in Settings → Playback → Input and accepts stereo PCM WAV over HTTP. Diretta takes a similar approach to pacing network audio and serves as a reference for Laminary.
 
 For Laminary TX, the initial plan is to use existing servers and players that can stream PCM over the network. **Laminary Server** is planned for a later stage.
+
+## Endpoint software license
+
+The Laminary Endpoint software in [endpoint](endpoint/) is distributed under [GPL-3.0-only](endpoint/LICENSE). The Raspberry Pi 3 Model B+ build links to Circle, which retains its own GPL notices. Raspberry Pi boot firmware distributed with the images is covered by its [separate license](endpoint/LICENCE.broadcom).

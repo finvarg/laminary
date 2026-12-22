@@ -15,7 +15,9 @@ volatile uint32_t core_stage[4];
 uint32_t boot_gate __attribute__((section(".data")))=0;
 static audio_metrics metrics;
 
+#ifndef ENDPOINT_PI3_NATIVE
 extern void release_secondary_cores(void);
+#endif
 
 static void pause_us(uint32_t duration){
  uint32_t start=REG(TIMER_US);
@@ -85,8 +87,10 @@ void kernel_main(void){
  REG(DMA_ENABLE)|=(1u<<2)|(1u<<4)|(1u<<5);
  core_stage[CORE_AUDIO]=7;
  shared_store(&core_ready[CORE_AUDIO],1);
+#ifndef ENDPOINT_PI3_NATIVE
  shared_store(&boot_gate,1);
  release_secondary_cores();
+#endif
 
  uint32_t start=REG(TIMER_US);
  while(!shared_load(&core_ready[CORE_NETWORK])){
@@ -100,7 +104,7 @@ void kernel_main(void){
  uint64_t queue_span_us=0;
  uint32_t queue_samples=0, queue_last_tick=0, queue_min=0, queue_max=0;
  uint32_t generation=0,reset=0;
- bool playing=false;
+ bool playing=false, was_paused=false;
  for(;;){
   uint32_t next=shared_load(&stream_generation);
   bool new_stream=false;
@@ -114,6 +118,7 @@ void kernel_main(void){
    stream.prebuffer=pending_stream.prebuffer;
    stream.active=pending_stream.active;
    stream.output=pending_stream.output;
+   stream.pause_supported=pending_stream.pause_supported;
    new_stream=stream.active;
    pcm_discard_to(&audio_queue,pending_stream.discard_to);
    generation=next;
@@ -159,7 +164,9 @@ void kernel_main(void){
    shared_store(&metrics.underruns,(uint32_t)audio_queue.underrun);
    add_metric(&metrics.errors,1);
   }
+  bool paused=stream.pause_supported&&shared_load(&audio_paused)!=0;
   if(!playing){
+   if(paused)continue;
    unsigned periods=audio_periods(stream.rate);
    size_t count=pcm_count(&audio_queue);
    if(count<periods*stream.block||count<stream.prebuffer)continue;
@@ -175,7 +182,11 @@ void kernel_main(void){
   }
   core_stage[CORE_AUDIO]=9;
   uint32_t now=REG(TIMER_US);
-  int result=audio_refill(&audio_queue,now,&dma);
+  if(paused!=was_paused){
+   was_paused=paused;
+   shared_store(&metrics.playing,!paused);
+  }
+  int result=audio_refill(&audio_queue,now,paused,&dma);
   if(result>0)add_metric(&metrics.submissions,1);
   else if(result<0){
    if(pcm_count(&audio_queue)<stream.block)add_metric(&metrics.empty_queue_deadlines,1);

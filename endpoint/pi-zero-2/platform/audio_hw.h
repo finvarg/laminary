@@ -11,5 +11,5 @@ bool audio_start(uint32_t rate, pcm_queue *q, unsigned frames);
 void audio_stop(void);
 bool audio_fault(void);
 /* Return 1 after refilling, 0 while waiting, or -1 before stale data can repeat. */
-int audio_refill(pcm_queue *q,uint32_t now,audio_dma_diagnostics *diagnostics);
+int audio_refill(pcm_queue *q,uint32_t now,bool silence,audio_dma_diagnostics *diagnostics);
 #endif

@@ -3,6 +3,7 @@
 #include <stddef.h>
 #include <stdbool.h>
 #include "w5500.h"
+#include "upnp.h"
 #include "pcm.h"
 #include "runtime.h"
 #define REG(a) (*(volatile uint32_t *)(uintptr_t)(a))
@@ -39,7 +40,7 @@ static uint64_t spi_audio_read_bytes, spi_audio_read_us;
 #define DMA_SRC_INC (1u<<8)
 #define DMA_SRC_DREQ (1u<<10)
 #define DMA_PRIORITY ((8u<<16)|(8u<<20))
-#define SPI_DMA_WORDS ((SCREAM_MAX+6u)/4u)
+#define SPI_DMA_WORDS ((PCM_HTTP_MAX+6u)/4u)
 
 typedef struct {uint32_t ti,src,dst,len,stride,next,pad[2];} spi_dma_cb;
 static spi_dma_cb spi_cb[2] __attribute__((aligned(32)));
@@ -138,8 +139,11 @@ static bool byte_transfer(uint16_t addr,uint8_t block,bool wr,uint8_t *p,size_t 
  return ok;
 }
 static bool transfer(void *ctx,uint16_t addr,uint8_t block,bool wr,uint8_t *p,size_t n){
+#ifdef ENDPOINT_PI3_NATIVE
+ return endpoint_lan_transfer(ctx,addr,block,wr,p,n);
+#else
  (void)ctx;
- bool measure=!wr&&block==3&&n>=SPI_FIFO_BYTES;
+ bool measure=!wr&&(block==3||block==27)&&n>=SPI_FIFO_BYTES;
  uint32_t started_us=measure?REG(TIMER_US):0;
  bool ok=false;
  if(measure&&p==packet&&spi_dma_consecutive_failures<SPI_DMA_FAILURE_LIMIT){
@@ -156,6 +160,7 @@ static bool transfer(void *ctx,uint16_t addr,uint8_t block,bool wr,uint8_t *p,si
   if(elapsed>spi_max_read_us)spi_max_read_us=elapsed;
  }
  return ok;
+#endif
 }
 static bool write8(uint16_t a,uint8_t b,uint8_t v){return transfer(0,a,b,true,&v,1);}
 static bool read8(uint16_t a,uint8_t b,uint8_t *v){return transfer(0,a,b,false,v,1);}
@@ -172,13 +177,20 @@ static bool wait_audio_socket(uint8_t wanted){
 #define diagnostic_stage core_stage[CORE_NETWORK]
 static uint32_t diagnostic_packets,diagnostic_errors;
 static bool output_enabled=true;
+static bool upnp_mode;
+static enum stream_end upnp_end;
+
+static uint32_t upnp_buffer_frames(uint32_t rate,unsigned ms){
+ uint32_t frames=(rate*ms+999u)/1000u;
+ return frames<PCM_CAPACITY/2?frames:PCM_CAPACITY/2;
+}
 static uint32_t stream_span_us,stream_max_gap_us;
 static uint64_t stream_frames;
 static uint32_t stream_last_packet_tick_us;
 static enum stream_end stream_end_reason;
 static uint32_t probe_run,probe_expected,probe_unique,probe_highest;
 static uint32_t probe_out_of_order,probe_duplicates;
-uint32_t web_streaming,web_disabled,web_tick;
+uint32_t web_streaming,web_disabled,web_tick,audio_paused;
 static uint8_t probe_seen[65536u/8u];
 
 /* Marked synthetic packets carry metadata in the two first stereo frames.
@@ -287,6 +299,8 @@ static void snapshot(endpoint_status *d){
  audio_read_metrics(&d->audio);
  d->streaming=q.configured;
  d->output_enabled=output_enabled;
+ d->upnp_mode=upnp_mode;
+ upnp_get_diagnostics(&d->upnp);
  d->phy=0;
  d->phy_ok=read8(0x2e,0,&d->phy);
  d->core_mask=0;
@@ -320,6 +334,12 @@ static void snapshot(endpoint_status *d){
  d->spi_audio_read_us=spi_audio_read_us;
 }
 
+static bool open_scream(void){
+ uint8_t port[]={cfg.port>>8,cfg.port};
+ return command(0x10)&&write8(0,1,cfg.tcp?1:2)
+     &&transfer(0,4,1,true,port,2)&&command(1)&&(!cfg.tcp||command(2));
+}
+
 static bool activate_ip(void)
 {
  if (!pending_ip) return true;
@@ -330,6 +350,11 @@ static bool activate_ip(void)
   return false;
  }
  cfg.ip = pending_ip;
+ if(upnp_mode){
+  upnp_disable();
+  upnp_mode=upnp_enable(transfer,cfg.ip);
+  if(!upnp_mode)open_scream();
+ }
  pending_ip = 0;
  return true;
 }
@@ -356,12 +381,29 @@ static bool apply_settings(enum endpoint_action action,const endpoint_config *co
   output_enabled=action==HTTP_OUTPUT_ON;
   return true;
  }
+ if(action==HTTP_UPNP_ON||action==HTTP_UPNP_OFF){
+  if(action==HTTP_UPNP_ON){
+   if(upnp_mode)return true;
+   if(!command(0x10))return false;
+   upnp_mode=upnp_enable(transfer,cfg.ip);
+   if(!upnp_mode)open_scream();
+   return upnp_mode;
+  }
+  if(!upnp_mode)return true;
+  upnp_disable();
+  upnp_mode=false;
+  return open_scream();
+ }
  if(action!=HTTP_CONFIG)return false;
  if(config->ip!=cfg.ip||pending_ip)return false;
  unsigned old_port=cfg.port,old_tcp=cfg.tcp,old_spi=cfg.spi;
  config_copy(&cfg,config);
  shared_store(&web_disabled,cfg.disable_web_during_playback);
  if(cfg.spi!=old_spi){
+#ifdef ENDPOINT_PI3_NATIVE
+  cfg.spi=old_spi;
+  return false;
+#else
   REG(SPI+8)=cfg.spi;
   for(unsigned i=0;i<4;i++){
    uint8_t version;
@@ -372,8 +414,9 @@ static bool apply_settings(enum endpoint_action action,const endpoint_config *co
     return false;
    }
   }
+#endif
  }
- if(cfg.port!=old_port||cfg.tcp!=old_tcp){
+ if(!upnp_mode&&(cfg.port!=old_port||cfg.tcp!=old_tcp)){
   uint8_t p[2]={cfg.port>>8,cfg.port};
   if(!command(0x10)||!write8(0,1,cfg.tcp?1:2)||!transfer(0,4,1,true,p,2)
      ||!command(1)||(cfg.tcp&&!command(2))){
@@ -406,10 +449,12 @@ static void service_web_request(void){
 static void publish_stream(bool active,uint32_t discard_to){
  pending_stream.rate=q.format.rate;
  pending_stream.block=cfg.block;
- pending_stream.prebuffer=(uint32_t)(((uint64_t)q.format.rate*cfg.prebuffer+999)/1000);
+ pending_stream.prebuffer=upnp_mode?upnp_buffer_frames(q.format.rate,80):
+     (uint32_t)(((uint64_t)q.format.rate*cfg.prebuffer+999)/1000);
  pending_stream.discard_to=discard_to;
  pending_stream.active=active;
  pending_stream.output=output_enabled;
+ pending_stream.pause_supported=upnp_mode;
  shared_store(&web_streaming,active);
  uint32_t generation=shared_load(&stream_generation)+1;
  shared_store(&stream_generation,generation);
@@ -440,7 +485,9 @@ static int receive_audio(wiz *w){
  return 0;
 }
 void network_main(void){
+#ifndef ENDPOINT_PI3_NATIVE
  for(unsigned p=7;p<=11;p++)gpio_alt(p,4);REG(SPI)=CS|0x30;REG(SPI+8)=SPI_DIV; /* conservative initial SPI divider */
+#endif
  uint8_t v=0; diagnostic_stage=1;if(!read8(0x39,0,&v)||v!=4)goto fail;
  diagnostic_stage=2;if(!write8(0,0,0x80))goto fail;for(unsigned i=0;i<1000000;i++){if(!read8(0,0,&v))goto fail;if(!(v&0x80))break;if(i==999999)goto fail;}
  diagnostic_stage=3;
@@ -450,10 +497,9 @@ void network_main(void){
  uint8_t mac[]={2,0x53,0x43,0x52,0,0x52},mask[]={255,255,255,0},gateway[]={0,0,0,0},addr[4];
  config_ip_bytes(cfg.ip,addr);
  if(!transfer(0,1,0,true,gateway,4)||!transfer(0,5,0,true,mask,4)||!transfer(0,9,0,true,mac,6)||!transfer(0,15,0,true,addr,4))goto fail;
- diagnostic_stage=4;for(unsigned s=0;s<8;s++){if(!write8(0x1e,(uint8_t)(1+4*s),s==0?8:s==1?2:0)||!write8(0x1f,(uint8_t)(1+4*s),s==0?2:s==1?8:0))goto fail;}
- diagnostic_stage=5;uint8_t port[]={AUDIO_PORT>>8,AUDIO_PORT&255}; /* 4011 */
- if(!write8(0,1,TCP_MODE?1:2)||!transfer(0,4,1,true,port,2)||!command(1)||!wait_audio_socket(TCP_MODE?0x13:0x22))goto fail;
- if(TCP_MODE&&(!command(2)||!wait_audio_socket(0x14)))goto fail;
+ diagnostic_stage=4;for(unsigned s=0;s<8;s++){if(!write8(0x1e,(uint8_t)(1+4*s),s==0?8:s==6?4:s>=1&&s<=4?1:0)||!write8(0x1f,(uint8_t)(1+4*s),s==1?4:s<=6?2:0))goto fail;}
+ diagnostic_stage=5;
+ if(!open_scream()||!wait_audio_socket(cfg.tcp?0x14:0x22))goto fail;
  diagnostic_stage=7;
  shared_store(&web_disabled,cfg.disable_web_during_playback);
  shared_store(&core_ready[CORE_NETWORK],1);
@@ -461,24 +507,54 @@ void network_main(void){
  uint32_t last_pcm_us=REG(TIMER_US),stream_first_us=last_pcm_us,last_web_tick=last_pcm_us;
  bool was_blocked=false;
  for(;;){
-  if(q.configured && (uint32_t)(REG(TIMER_US)-last_pcm_us)>=250000u)end_stream(STREAM_IDLE_TIMEOUT);
+  if(q.configured&&(uint32_t)(REG(TIMER_US)-last_pcm_us)>=250000u){
+   if(!upnp_mode)end_stream(STREAM_IDLE_TIMEOUT);
+   else if(upnp_end!=STREAM_OPEN)end_stream(upnp_end);
+  }
   if(pending_ip&&(uint32_t)(REG(TIMER_US)-pending_ip_since)>=3500000u){
    if(!activate_ip())pending_ip_since=REG(TIMER_US);
   }
-  int n=pending_ip?0:receive_audio(&w);
+  int n=0;
+  pcm_format http_format;
+  if(!pending_ip){
+   if(upnp_mode){
+    /* Let TCP backpressure hold the file on the NAS once enough PCM is queued. */
+    size_t target=q.configured?upnp_buffer_frames(q.format.rate,120):0;
+    size_t capacity=pcm_count(&q)>target?0u:PCM_HTTP_MAX;
+    n=upnp_poll(REG(TIMER_US),packet,capacity,&http_format);
+    if(n==UPNP_STOP||n==UPNP_URI_REPLACED||n==UPNP_SEEK){
+     end_stream(n==UPNP_STOP?STREAM_UPNP_STOP:
+         n==UPNP_SEEK?STREAM_UPNP_SEEK:STREAM_UPNP_URI_REPLACED);
+     n=0;
+    }
+    else if(n<0){
+     upnp_end=n==UPNP_EOF?STREAM_UPNP_EOF:
+         n==UPNP_TIMEOUT?STREAM_UPNP_TIMEOUT:STREAM_UPNP_ERROR;
+     if(!q.configured)stream_end_reason=upnp_end;
+     if(n!=UPNP_EOF)diagnostic_errors++;
+     n=0;
+    }
+   }else n=receive_audio(&w);
+  }
   if(n>0){
    diagnostic_packets++;
-   track_probe(packet,(size_t)n);
-   packet[4]&=0x7f;
+   if(!upnp_mode){
+    track_probe(packet,(size_t)n);
+    packet[4]&=0x7f;
+   }
    bool first=!q.configured;
    uint64_t before=q.received;
    uint32_t boundary=pcm_write_position(&q);
-   pcm_result result=pcm_ingest(&q,packet,(size_t)n);
+   uint32_t ingest_started=upnp_mode?REG(TIMER_US):0;
+   pcm_result result=upnp_mode?pcm_ingest_http(&q,http_format,packet,(size_t)n):
+       pcm_ingest(&q,packet,(size_t)n);
+   if(upnp_mode)upnp_record_ingest(REG(TIMER_US)-ingest_started);
    if(result==PCM_FORMAT_CHANGE){
     end_stream(STREAM_FORMAT_CHANGE);
     first=true;
     boundary=pcm_write_position(&q);
-    result=pcm_ingest(&q,packet,(size_t)n);
+    result=upnp_mode?pcm_ingest_http(&q,http_format,packet,(size_t)n):
+       pcm_ingest(&q,packet,(size_t)n);
    }
    if(result==PCM_OK){
     uint32_t arrival=REG(TIMER_US);
@@ -487,6 +563,7 @@ void network_main(void){
      stream_frames=0;
      stream_max_gap_us=0;
      stream_end_reason=STREAM_OPEN;
+     upnp_end=STREAM_OPEN;
      publish_stream(true,boundary);
     }else{
      uint32_t gap=arrival-last_pcm_us;
@@ -499,6 +576,9 @@ void network_main(void){
    }else diagnostic_errors++;
   }else if(n<0)diagnostic_errors++;
   service_web_request();
+#ifdef ENDPOINT_PI3_NATIVE
+  endpoint_lan_yield();
+#endif
   uint32_t now=REG(TIMER_US);
   bool blocked=q.configured&&cfg.disable_web_during_playback;
   if((!blocked||!was_blocked)&&(uint32_t)(now-last_web_tick)>=2000u){
