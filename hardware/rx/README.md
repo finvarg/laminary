@@ -4,13 +4,33 @@ KiCad 10 board layout for the FPGA receiver designed to connect to Ian Canada's 
 
 JP1 selects the PHY supply. Pins 1–2 select the board's 3.3 V rail. Pins 2–3 select regulated external 3.3 V on J5. Change the jumper with both supplies off. External-supply startup and back-powering through signal pins still require bench verification.
 
+J1 replaces the Raspberry Pi 3B+ header. Viewed from the component side
+with the RJ45 at right, the even row is nearest the board edge. The mounting
+holes have pour, track and via keepouts on all four copper layers. The EPAD
+ground connections use five vias for U1 and three for U2. Specify how the
+assembler will prevent solder wicking before approving the stencil and via process.
+
+The KiCad schematic and PCB share the same component and pin assignments.
+The connectivity checks are recorded in `ERC.txt` and `DRC.txt`.
+
+The PHY has 10 nF local bypass capacitors on both analog supply pins and on
+VDDIO. The RJ45 PHY-side center taps share VDDA and have a nearby 22 nF
+bypass. Its cable-side Bob Smith network and high-voltage capacitor are
+inside the HR911105A. CHASSIS is coupled to Endpoint GND through R21 (1 MΩ)
+in parallel with C35 (1 nF, 2 kV). Check the assembly and ESD behavior on
+the bench.
+
 ## Rev A clocking
 
 X1 (50 MHz) is the only local oscillator. It provides the continuous RMII
 reference for LAN8720A and FPGA U1. The FPGA uses X1 to generate silent I²S
 at the requested sample rate during startup. The former 24.576 MHz oscillator
-X2 and its routing have been removed. U1 pin 20 is reserved for isolated audio
-MCLK and is currently open. This layout is an intermediate revision.
+X2 and its routing have been removed. J6 (MCLK IN) connects to U1 pin 20
+through T1 and U6. J6, T1, U6 and the associated passives are on the bottom
+side. The primary area excludes copper pours on all four layers and has a
+DRC rule for unrelated traces. The J6 shell goes to the T1 primary return.
+The T1 center tap and receiver use Endpoint ground. This layout is pending
+stack clearance, footprint, timing and bench validation.
 
 With valid FifoPi MCLK, the FPGA derives I²S BCLK and LRCLK using integer
 division for the configured sample rate and slot width. For example, at
@@ -23,14 +43,14 @@ control between the RMII and audio domains with explicit CDC. MCLK selection
 and clock-loss recovery are FPGA requirements pending implementation and timing
 closure. The Ethernet reference runs continuously throughout.
 
-### Isolated MCLK input under evaluation
+### Isolated MCLK input
 
-| Stage | Candidate connection |
+| Stage | PCB connection |
 |---|---|
 | Coax | FifoPi isolated-side MCLK U.FL → 50 Ω coax → Endpoint U.FL on B.Cu, opposite the main components, for the inverted StationPi Pro mounting. Verify mating clearance and cable exit in the assembled stack. The shell and primary return share a dedicated FifoPi-side net. |
-| Barrier | Series DC block on the coax center conductor → T1-1T+ pin 4. Start with 10 nF and check its RF impedance near 100 MHz. Pin 6 returns to the U.FL shell. Pin 5 is unused. Keep the primary and connector shell clear of Endpoint copper on all layers and away from grounded hardware. |
-| Secondary | Start with 49.9 Ω across pins 3 and 1. Tie center tap pin 2 to Endpoint GND. AC-couple pins 3 and 1 to IN+ and IN− with 10 nF each so the LTC6957-3 can establish its input bias. Determine final coupling and termination values from the loaded waveform. |
-| Receiver | Power V+ and VDD from Endpoint 3.3 V with local bypassing. Tie GND and GNDOUT to Endpoint ground. Start with FILTA/FILTB low for maximum bandwidth, SD1 low and SD2 high, and leave OUT2 open. Drive U1 pin 20 (GBIN) from OUT1 using a short CMOS trace and source damping selected on the bench. |
+| Barrier | C23 (10 nF) DC-blocks the coax center conductor into T1 pin 4. T1 pin 6 returns to the J6 shell. Pin 5 is open. |
+| Secondary | R23, R24 and R25 form a balanced 12.4 Ω / 24.9 Ω / 12.4 Ω divider across T1 pins 3 and 1. C24 and C25 (10 nF) AC-couple its taps to the receiver inputs. Center tap pin 2 connects to Endpoint GND. |
+| Receiver | U6 V+ and VDD use Endpoint 3.3 V with 100 nF local bypassing on each. FILTA, FILTB and SD1 are low. SD2 is high and OUT2 is open. OUT1 drives U1 pin 20 (GBIN) through R26 (33 Ω). |
 
 The Q7 III is offered in 90/98 MHz variants and specifies outputs optimized
 for 50 Ω. That description alone leaves the loaded swing and drive current
@@ -74,12 +94,34 @@ supply and test equipment.
    frames during handover. Verify FifoPi lock and clean restart after a loss
    of MCLK.
 
-The U.FL, transformer, receiver and their passives are candidates for the
-bench circuit. Release the PCB and assembly BOM for fabrication only after
-the input network, ground boundary and FPGA timing are validated.
+Release the PCB and assembly BOM after validating the input network,
+ground boundary, W38 land pattern, mating clearance and FPGA timing.
+
+The balanced divider gives approximately 49.3–49.5 Ω in the resistive
+model with the datasheet 1.5–2.5 kΩ receiver input resistance. A first-order
+98.304 MHz sweep with a 3.3 Vpp Thevenin source, 0–75 Ω source resistance
+and 0.76 dB transformer loss gives about 0.60–1.51 Vpp at the receiver.
+The divider bounds the amplitude without relying on a nominal 50 Ω source
+resistance. This calculation omits connector and transformer reflections,
+harmonics and actual driver behavior.
+
+A separate ngspice small-signal check models the differential path with the
+three 10 nF coupling capacitors, 1.5 kΩ in parallel with 0.5 pF at the receiver,
+and 0.76 dB matched loss represented by a series equivalent resistance.
+With a 3.3 Vpp source, sweeping 22.5792–98.304 MHz gave 0.606–1.383 Vpp as
+source resistance varied from 75 Ω to approximately zero. This model checks
+input headroom and the divider. It omits the coax transmission line,
+interwinding capacitance and frequency-dependent transformer behavior.
+
+The ADN4654 alternative uses transformer-based digital isolation with LVDS
+input and output. It requires power on both sides and an LVDS interface to
+the single-ended coax source. The passive T1-1T+ barrier keeps powered
+circuitry on the Endpoint side of the return path.
 
 - [Ian Canada Q7 III product page and Q7 II/III manuals](https://iancanada.ca/products/1d-fifopi-q7-flagship-i2s-dsd-dop-fifo-with-isolator-re-clocker-and-low-phase-noise-xos)
 - [Mini-Circuits T1-1T+ datasheet](https://www.minicircuits.com/pdfs/T1-1T%2B.pdf)
 - [Analog Devices LTC6957 datasheet](https://www.analog.com/media/en/technical-documentation/data-sheets/6957fb.pdf)
 - [Lattice iCE40UP global clock input pins](https://www.latticesemi.com/support/answerdatabase/5/9/5/5951)
 - [Microchip LAN8720A datasheet, REF_CLK In Mode](https://ww1.microchip.com/downloads/en/devicedoc/00002165b.pdf)
+- [Microchip LAN8720A schematic checklist](https://ww1.microchip.com/downloads/aemDocuments/documents/OTH/ProductDocuments/SupportingCollateral/LAN8720AQFNRevDSchematicChecklist.pdf)
+- [Analog Devices ADN4654 datasheet](https://www.analog.com/media/en/technical-documentation/data-sheets/ADN4654-4655-4656.pdf)

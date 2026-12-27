@@ -8,3 +8,7 @@
 (rule "TX pair geometric skew within 0.10 mm"
   (condition "A.NetName == 'ETH_TX_N' || A.NetName == 'ETH_TX_P'")
   (constraint skew (max 0.10mm)))
+
+(rule "MCLK primary excludes Endpoint tracks"
+  (condition "A.Type == 'Track' && A.intersectsArea('MCLK primary copper isolation') && A.NetName != 'MCLK_COAX' && A.NetName != 'MCLK_PRI' && A.NetName != 'MCLK_ISO_RETURN'")
+  (constraint disallow track))
