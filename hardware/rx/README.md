@@ -20,12 +20,19 @@ inside the HR911105A. CHASSIS is coupled to Endpoint GND through R21 (1 MΩ)
 in parallel with C35 (1 nF, 2 kV). Check the assembly and ESD behavior on
 the bench.
 
+U5 uses the TI TLV75533PDYDR in the DYD0005A package on F.Cu.
+The grounded exposed pad connects to the ground planes and local B.Cu
+copper through two 0.20 mm drilled vias outside the paste aperture.
+The 3D view uses a generic SOT-23-5 body model.
+
+See the [TI land pattern](https://www.ti.com/lit/ds/symlink/tlv755p.pdf).
+
 ## Rev A clocking
 
 X1 (50 MHz) is the only local oscillator. It provides the continuous RMII
 reference for LAN8720A and FPGA U1. The FPGA uses X1 to generate silent I²S
 at the requested sample rate during startup. The former 24.576 MHz oscillator
-X2 and its routing have been removed. J6 (MCLK IN) connects to U1 pin 20
+X2 and its routing have been removed. J6 (MCLK IN) connects to U1 pin 44
 through T1 and U6. J6, T1, U6 and the associated passives are on the bottom
 side. The primary area excludes copper pours on all four layers and has a
 DRC rule for unrelated traces. The J6 shell goes to the T1 primary return.
@@ -50,7 +57,7 @@ closure. The Ethernet reference runs continuously throughout.
 | Coax | FifoPi isolated-side MCLK U.FL → 50 Ω coax → Endpoint U.FL on B.Cu, opposite the main components, for the inverted StationPi Pro mounting. Verify mating clearance and cable exit in the assembled stack. The shell and primary return share a dedicated FifoPi-side net. |
 | Barrier | C23 (10 nF) DC-blocks the coax center conductor into T1 pin 4. T1 pin 6 returns to the J6 shell. Pin 5 is open. |
 | Secondary | R23, R24 and R25 form a balanced 12.4 Ω / 24.9 Ω / 12.4 Ω divider across T1 pins 3 and 1. C24 and C25 (10 nF) AC-couple its taps to the receiver inputs. Center tap pin 2 connects to Endpoint GND. |
-| Receiver | U6 V+ and VDD use Endpoint 3.3 V with 100 nF local bypassing on each. FILTA, FILTB and SD1 are low. SD2 is high and OUT2 is open. OUT1 drives U1 pin 20 (GBIN) through R26 (33 Ω). |
+| Receiver | U6 V+ and VDD use Endpoint 3.3 V with 100 nF local bypassing on each. FILTA, FILTB and SD1 are low. SD2 is high and OUT2 is open. OUT1 drives U1 pin 44 (GBIN) through R26 (33 Ω). |
 
 The Q7 III is offered in 90/98 MHz variants and specifies outputs optimized
 for 50 Ω. That description alone leaves the loaded swing and drive current

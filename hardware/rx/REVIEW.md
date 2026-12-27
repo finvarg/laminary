@@ -6,7 +6,7 @@ This iteration is ready for design review. The review baseline is the
 StationPi Pro stack with JP1 in INT. The deliverables are the KiCad
 schematic and PCB, the project symbol and footprint libraries,
 `BOM-review.csv`, `FPGA-pinout.csv`, and the ERC and DRC reports. The BOM
-matches all 76 numbered PCB components and lists the JP1 shunt separately.
+matches all 85 numbered PCB components and lists the JP1 shunt separately.
 The PCB passes DRC with refilled zones and schematic parity enabled.
 Fabrication approval follows design review and the agreed bench checks.
 
@@ -14,7 +14,7 @@ Fabrication approval follows design review and the agreed bench checks.
 |---|---|
 | J1 | Even pins are in the edge row, matching the Raspberry Pi 3B+ layout. The 5 V and I²S routes follow the corrected physical pins. |
 | J2 | The numbered, shield and mounting locations match the stock KiCad HR911105A pattern after rotation and translation. The signal drills are 0.90 mm, compared with 0.89 mm in the stock footprint. The PHY-side pin assignments match the HanRun drawing. |
-| MCLK | J6 to U1.20 is routed via T1 and U6. KiCad checks the primary-side track exclusion on all four layers. The small-signal ngspice check is described in the README. |
+| MCLK | J6 to U1.44 is routed via T1 and U6. KiCad checks the primary-side track exclusion on all four layers. The small-signal ngspice check is described in the README. |
 | Mounting hardware | The mounting pitch is 58 × 49 mm. Each 32-sided all-layer keepout has a 3.234 mm minimum radius. Specify insulating M2.5 hardware in the stack. |
 | Supply bypass | Added C28–C34 for the PHY, FPGA PLL, X1, external PHY input and magnetics. The EPADs have additional ground vias. Verify solder wicking, rail ramp and effective capacitance with the selected parts. |
 | RJ45 shield | R21 and C35 form a 1 MΩ / 1 nF link from CHASSIS to board GND. Validate ESD and common-mode behavior with the intended cable and enclosure. |
@@ -22,21 +22,44 @@ Fabrication approval follows design review and the agreed bench checks.
 | FPGA implementation | No receiver RTL is present in the repository. Timing at 50 MHz and 98.304 MHz, FIFO drift handling, and clock-loss recovery require that implementation. |
 | Physical checks | The standard StationPi Pro daughter-board spacing accommodates the nominal Endpoint component heights. Bench validation covers the isolation of the complete assembly, both clock families and clock loss. Validate JP1 startup and back-powering separately when qualifying EXT. INT is the baseline. |
 
+### Second review changes
+
+- MCLK terminates at the free GBIN on U1.44. The copper route is 10.43 mm
+  on B.Cu plus 1.41 mm on F.Cu. In1 carries no MCLK track, and a DRC rule
+  guards against reintroducing it there.
+- C36–C40 are 100 nF on the back of U1 with individual ground vias.
+  Supply-pad center distances for U1 pins 22, 24, 30, 33 and 5 are
+  2.64, 1.65, 1.81, 1.96 and 0.61 mm, respectively. C41 adds 100 nF
+  to PHY VDDIO at 4.02 mm, supplementing the closer 10 nF capacitor.
+- R27–R29 are 33 Ω source damping positions for TXD0, TXD1 and TXEN.
+  Use the 33 Ω build for review and evaluate the value at bring-up.
+- The primary copper exclusion is wider, I²S BCLK takes a wider detour,
+  and the In1 clearance rule between CHASSIS and GND is 0.6 mm.
+  U6 input net names now match the actual IN+ and IN− pins.
+- T1 pad numbering and the pin-6 index match the W38 case drawing.
+  Confirm solder land and stencil suitability with the assembler. Specify
+  filled and capped vias under the exposed pads. Verify U5 temperature and
+  the effective capacitance of the selected 4.7 µF parts under DC bias.
+
 ### Return path review
 
-The table gives B.Cu centerline length with no filled In2 ground directly
+The table gives centerline length with no filled adjacent ground directly
 under it, sampled at intervals of at most 0.1 mm. It measures projected copper
-coverage. It does not measure impedance, ground-plane detour or coupling
+coverage, using In2 for B.Cu and In1 for In2. It does not measure impedance, ground-plane detour or coupling
 through other layers.
 
-| Net | B.Cu length (mm) | Without In2 GND before (mm) | After (mm) |
-|---|---:|---:|---:|
-| AUDIO_MCLK | 6.26 | 6.26 | 1.14 |
-| FPGA_CLK_IN | 8.13 | 8.13 | 1.79 |
-| MCLK_IN_P / MCLK_IN_N, each | 2.16 | 2.16 | 0.00 |
-| RMII_RXER | 11.18 | 11.18 | 9.49 |
-| RMII_TXD0 | 23.59 | 23.59 | 8.73 |
-| RMII_TXD1 | 13.71 | 13.71 | 2.40 |
+| Net and layer | Length (mm) | Without adjacent GND (mm) |
+|---|---:|---:|
+| AUDIO_MCLK on B.Cu | 10.43 | 1.65 |
+| RMII_RXD0 on In2 | 9.40 | 1.24 |
+| RMII_RXER on In2 | 10.84 | 0.93 |
+| RMII_TXD0 after R27 on B.Cu | 20.58 | 6.12 |
+| RMII_TXD0 before R27 on B.Cu | 2.01 | 1.71 |
+
+RXER moved to In2, where it references the restored In1 plane. RXD0
+and MDIO were rerouted to reduce overlap with the rear TX path.
+TXD0 still has the largest measured return interruption. Check it in
+signal-integrity review and under normal network load on the prototypes.
 
 ### StationPi Pro fit
 

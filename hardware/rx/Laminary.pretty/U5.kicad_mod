@@ -12,7 +12,7 @@
 				)
 			)
 		)
-		(property "Value" "TLV75533PDBV"
+		(property "Value" "TLV75533PDYDR"
 			(at 0 2.25 0)
 			(layer "F.Fab")
 			(effects
@@ -22,7 +22,7 @@
 				)
 			)
 		)
-		(property "Datasheet" ""
+		(property "Datasheet" "https://www.ti.com/lit/ds/symlink/tlv755p.pdf"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -55,29 +55,39 @@
 			(layer "F.Fab")
 		)
 		(pad "1" smd rect
-			(at -0.95 -0.95)
-			(size 1.05 0.55)
+			(at -1.2825 -0.95)
+			(size 0.865 0.6)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 		)
 		(pad "2" smd rect
-			(at -0.95 0)
-			(size 1.05 0.55)
+			(at -1.2825 0)
+			(size 0.865 0.6)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 		)
 		(pad "3" smd rect
-			(at -0.95 0.95)
-			(size 1.05 0.55)
+			(at -1.2825 0.95)
+			(size 0.865 0.6)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 		)
 		(pad "4" smd rect
-			(at 0.95 0.95)
-			(size 1.05 0.55)
+			(at 1.2825 0.95)
+			(size 0.865 0.6)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 		)
 		(pad "5" smd rect
-			(at 0.95 -0.95)
-			(size 1.05 0.55)
+			(at 1.2825 -0.95)
+			(size 0.865 0.6)
 			(layers "F.Cu" "F.Mask" "F.Paste")
+		)
+		(pad "6" smd custom
+			(at 0.207 0) (size 0.4 0.4)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(options (clearance outline) (anchor rect))
+			(primitives
+				(gr_poly (pts (xy -0.467 -0.85) (xy 0.181 -0.85)
+					(xy 0.467 -0.275) (xy 0.467 0.275)
+					(xy 0.181 0.85) (xy -0.467 0.85)) (width 0) (fill yes))
+			)
 		)
 		(embedded_fonts no)
 (model "${KICAD10_3DMODEL_DIR}/Package_TO_SOT_SMD.3dshapes/SOT-23-5.step" (offset (xyz 0 0 0)) (scale (xyz 1 1 1)) (rotate (xyz 0 0 0)))

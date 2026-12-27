@@ -12,3 +12,13 @@
 (rule "MCLK primary excludes Endpoint tracks"
   (condition "A.Type == 'Track' && A.intersectsArea('MCLK primary copper isolation') && A.NetName != 'MCLK_COAX' && A.NetName != 'MCLK_PRI' && A.NetName != 'MCLK_ISO_RETURN'")
   (constraint disallow track))
+
+(rule "Keep MCLK out of the main ground plane"
+  (layer "In1.Cu")
+  (condition "A.Type == 'Track' && A.NetName == 'AUDIO_MCLK'")
+  (constraint disallow track))
+
+(rule "CHASSIS to GND clearance on In1"
+  (layer "In1.Cu")
+  (condition "(A.NetName == 'CHASSIS' && B.NetName == 'GND') || (A.NetName == 'GND' && B.NetName == 'CHASSIS')")
+  (constraint clearance (min 0.6mm)))
