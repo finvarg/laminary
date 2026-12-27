@@ -6,9 +6,11 @@ JP1 selects the PHY supply. Pins 1–2 select the board's 3.3 V rail. Pins 2–3
 
 J1 replaces the Raspberry Pi 3B+ header. Viewed from the component side
 with the RJ45 at right, the even row is nearest the board edge. The mounting
-holes have pour, track and via keepouts on all four copper layers. The EPAD
-ground connections use five vias for U1 and three for U2. Specify how the
-assembler will prevent solder wicking before approving the stencil and via process.
+holes have pour, track and via keepouts on all four copper layers. Use
+M2.5 brass standoffs no more than 5 mm across flats. With power off, use a
+multimeter on the assembled stack to verify that the FifoPi input-side and
+isolated output-side grounds have no DC continuity. See
+[FABRICATION.md](FABRICATION.md) for the exposed-pad via process.
 
 The KiCad schematic and PCB share the same component and pin assignments.
 The connectivity checks are recorded in `ERC.txt` and `DRC.txt`.
@@ -22,7 +24,12 @@ the bench.
 
 U5 uses the TI TLV75533PDYDR in the DYD0005A package on F.Cu.
 The grounded exposed pad connects to the ground planes and local B.Cu
-copper through two 0.20 mm drilled vias outside the paste aperture.
+copper through four 0.30 mm drilled vias directly in the exposed pad.
+Use filled and copper-capped vias.
+
+Four 1.0 mm probe pads on B.Cu provide CDONE (TP1, U1.7), FPGA UART TX
+(TP2, U1.9), FPGA UART RX (TP3, U1.10) and GND (TP4). TX and RX are named
+from the FPGA perspective and require UART support in the FPGA image.
 The 3D view uses a generic SOT-23-5 body model.
 
 See the [TI land pattern](https://www.ti.com/lit/ds/symlink/tlv755p.pdf).
