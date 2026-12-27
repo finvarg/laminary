@@ -27,7 +27,7 @@ closure. The Ethernet reference runs continuously throughout.
 
 | Stage | Candidate connection |
 |---|---|
-| Coax | FifoPi isolated-side MCLK U.FL → 50 Ω coax → Endpoint U.FL. The shell and primary return share a dedicated FifoPi-side net. |
+| Coax | FifoPi isolated-side MCLK U.FL → 50 Ω coax → Endpoint U.FL on B.Cu, opposite the main components, for the inverted StationPi Pro mounting. Verify mating clearance and cable exit in the assembled stack. The shell and primary return share a dedicated FifoPi-side net. |
 | Barrier | Series DC block on the coax center conductor → T1-1T+ pin 4. Start with 10 nF and check its RF impedance near 100 MHz. Pin 6 returns to the U.FL shell. Pin 5 is unused. Keep the primary and connector shell clear of Endpoint copper on all layers and away from grounded hardware. |
 | Secondary | Start with 49.9 Ω across pins 3 and 1. Tie center tap pin 2 to Endpoint GND. AC-couple pins 3 and 1 to IN+ and IN− with 10 nF each so the LTC6957-3 can establish its input bias. Determine final coupling and termination values from the loaded waveform. |
 | Receiver | Power V+ and VDD from Endpoint 3.3 V with local bypassing. Tie GND and GNDOUT to Endpoint ground. Start with FILTA/FILTB low for maximum bandwidth, SD1 low and SD2 high, and leave OUT2 open. Drive U1 pin 20 (GBIN) from OUT1 using a short CMOS trace and source damping selected on the bench. |
@@ -46,11 +46,15 @@ startup, clock switching and steady operation. The transformer provides a
 functional DC barrier. Interwinding capacitance and PCB coupling still carry
 common-mode RF, and the datasheet gives no safety isolation rating.
 
-Route I²S and power to the FifoPi input side. Leave Endpoint J3 AUX disconnected
-during isolated MCLK validation. If AUX is later used, confirm its ground and
-signal domain on the exact FifoPi revision before connecting it. Check the
-complete assembly for parallel ground paths through hardware, power, DAC,
-external Ethernet supply and test equipment.
+Route I²S and power to the FifoPi input side. The Endpoint AUX return header
+and traces have been removed. The FifoPi manuals list J11 as a second MCLK
+U.FL output on the underside. Use it as the candidate feed for Endpoint when
+J6 feeds HdmiPi Pro. The underside MCLK connector is populated on the photographed
+Q7 II. Verify access in the assembled stack and independent buffering before
+using both outputs with their normal loads.
+The FifoPi 40-pin header tables provide no MCLK pin. Check the complete assembly
+for parallel ground paths through hardware, power, DAC, external Ethernet
+supply and test equipment.
 
 ### Bench checks before the first batch
 
