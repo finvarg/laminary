@@ -54,7 +54,6 @@
 "U4","TLV75512PDBV","Laminary:U4","Review"
 "U5","TLV75533PDBV","Laminary:U5","Review"
 "X1","XO_50MHz_3225","Laminary:XO_50MHz_3225","Review"
-"X2","XO_24.576MHz_3225","Laminary:XO_24.576MHz_3225","Review"
 "JP1","ETH INT/EXT selector 1x03","Laminary:ETH_POWER_INT_EXT","Review"
 "J5","Plated terminals ETH EXT 3V3 and GND","Laminary:ETH_EXT_3V3_WIRE_PADS","Bare pads"
 "JP1 shunt","2.54 mm two-pin shunt","","Fit on pins 1-2 (INT) by default"
